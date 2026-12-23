@@ -43,12 +43,12 @@ right-click makes a masked copy of a file. Setup for each integration:
 
 ## Install
 
-**With an installer.** Per user, without admin rights, on Windows, macOS (Apple silicon)
-and Linux. Python is not needed. The files will be on the
-[releases page](https://github.com/Zazel-pixel/veilgate/releases); the first release is not
-out yet. The installers are not signed, so Windows and macOS warn on first launch.
+**On Windows, with the installer.** Per user, without admin rights; Python is not needed.
+Download `veilgate-setup-<version>-windows.exe` from the
+[latest release](https://github.com/Zazel-pixel/veilgate/releases/latest). It is not signed,
+so Windows warns on first launch: **More info**, then **Run anyway**.
 [docs/INSTALL.md](docs/INSTALL.md) covers employees, silent installs and the settings an
-administrator can impose.
+administrator can impose. There is no installer for macOS or Linux yet.
 
 **With Claude Code.** Paste this into a Claude Code session:
 

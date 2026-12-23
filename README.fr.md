@@ -29,10 +29,22 @@ avant de vous y fier.
 
 ## Installer
 
-Il n'y a pas encore d'installateur à télécharger : la première version publiée n'est pas
-sortie. En attendant, voici deux façons de faire, sans droits d'administrateur.
+Aucune de ces façons ne demande de droits d'administrateur.
 
-### Le plus simple : demander à Claude Code
+### Sous Windows : l'installateur
+
+1. Téléchargez `veilgate-setup-<version>-windows.exe` depuis la
+   [dernière version](https://github.com/Zazel-pixel/veilgate/releases/latest).
+2. Ouvrez-le. L'installateur n'est pas signé, donc Windows affiche un avertissement : cliquez
+   sur **Informations complémentaires**, puis **Exécuter quand même**.
+3. Laissez cochée la case « Démarrer veilgate à l'ouverture de session ».
+4. Fermez Claude Code, rouvrez-le et tapez `/veil` : il doit dire que le mode privé est actif.
+
+Un bouclier apparaît près de l'horloge : bleu quand veilgate protège, gris sinon. Windows 11 le
+range d'abord derrière la flèche **^**. Pour désinstaller : *Paramètres → Applications →
+veilgate → Désinstaller*.
+
+### Windows, macOS ou Linux : demander à Claude Code
 
 Ouvrez Claude Code et collez ceci :
 
@@ -89,8 +101,9 @@ Gardez le dossier `veilgate` : le programme tourne depuis cet endroit.
 ### Si quelque chose ne va pas
 
 - **Claude Code dit que le module veilgate ne tourne pas.** Rien n'a été envoyé. Redémarrez
-  Claude Code, puis lancez `uv run veilgate doctor` dans le dossier `veilgate`.
-- **Pour désinstaller**, dans le dossier `veilgate`, lancez `uv run veilgate stop`, puis
+  Claude Code. Si cela continue, cliquez sur le bouclier, puis **Vérifier l'installation**, ou
+  lancez `uv run veilgate doctor` dans le dossier `veilgate`.
+- **Pour désinstaller une installation à la main ou par Claude**, dans le dossier `veilgate`, lancez `uv run veilgate stop`, puis
   `uv run veilgate setup --remove`. Supprimez le dossier **après** seulement : sans cela,
   Claude Code bloquerait tous vos messages.
 

@@ -32,6 +32,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - name: Version without the tag's v
+        shell: bash
+        run: echo "VEILGATE_VERSION=${VEILGATE_VERSION#v}" >> "$GITHUB_ENV"
       - run: uv sync --frozen --all-extras --group build
 
       - name: Build the executable

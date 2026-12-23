@@ -84,8 +84,8 @@ desktop app and Claude Code on Windows have not been tried with the hook.
 
 The licence changes from MIT to Apache 2.0, before any release and with a single author. The
 frozen builds carried neither veilgate's licence nor those of many packages they include: the
-spec now collects them under `licenses/`, and the smoke test checks it. The Windows installer
-in `dist/` was built before this change and must be rebuilt. The README was rewritten shorter;
+spec now collects them under `licenses/`, and the smoke test checks it. Release
+0.1.0 is built with them. The README was rewritten shorter;
 the figures it dropped are all in EVIDENCE.md.
 
 A French README and a guide for Claude Code ([INSTALL-WITH-CLAUDE.md](../INSTALL-WITH-CLAUDE.md))
@@ -93,6 +93,13 @@ were added. Every command of that guide was run as written in an empty Linux con
 Python: install, `doctor`, blocking hook, update and removal. Nobody has yet had Claude itself
 follow it, and it has not been run on Windows or macOS. The diagram said "nothing stored", which
 the encrypted label journal had made false; it now says "no external service".
+
+## A server that did not stop
+
+The first build of release 0.1.0 failed: on Windows, `veilgate stop` was accepted and the
+process never exited. A connection reset by the other side makes asyncio skip its count of open
+connections, and the web server waited for that count without a limit. It now waits 5 seconds at
+most. It is intermittent: the same check had passed on the earlier builds.
 
 ## Not done
 

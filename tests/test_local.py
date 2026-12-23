@@ -84,3 +84,38 @@ def test_the_reason_of_a_stop_is_logged_without_a_console(monkeypatch, tmp_path)
     with pytest.raises(SystemExit):
         cli.main()
     assert "bad settings" in (tmp_path / "veilgate.log").read_text(encoding="utf-8")
+
+
+def test_the_server_exits_even_if_a_connection_never_counts_as_closed(monkeypatch):
+    """On Windows a reset connection can skip asyncio's bookkeeping: `Server.wait_closed`
+    then never returns, and `veilgate stop` left the process running."""
+    import asyncio
+
+    import uvicorn
+
+    from veilgate import __main__ as cli
+
+    given = {}
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: given.update(options))
+    monkeypatch.setattr(cli, "log_to", lambda *a: None)
+    cli.serve({"host": "127.0.0.1", "port": 0})
+
+    async def never(self):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(asyncio.base_events.Server, "wait_closed", never)
+
+    async def app(scope, receive, send):
+        raise RuntimeError("no lifespan, no request")
+
+    given.pop("factory")
+    server = uvicorn.Server(uvicorn.Config(app, lifespan="off", **given))
+
+    async def run():
+        serving = asyncio.create_task(server.serve())
+        while not server.started:
+            await asyncio.sleep(0.01)
+        server.should_exit = True
+        await asyncio.wait_for(serving, 10)
+
+    asyncio.run(run())

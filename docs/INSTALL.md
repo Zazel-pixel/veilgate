@@ -1,11 +1,13 @@
 # Installing veilgate
 
-veilgate installs for one user, without admin rights, on Windows, macOS and Linux. Nothing
-else is needed: no Python, no terminal, no network once installed.
+veilgate installs for one user, without admin rights. With the installer nothing else is
+needed: no Python, no terminal, no network once installed.
 
-Download the file for your system from the
-[latest release](https://github.com/Zazel-pixel/veilgate/releases) (or from the `release`
-workflow's artifacts while there is no release yet).
+Download the Windows installer from the
+[latest release](https://github.com/Zazel-pixel/veilgate/releases/latest). For macOS and Linux
+no installer is published yet: install [from source](../README.md#install), or build the
+archive with the `release` workflow. The macOS and Linux steps below are for that archive,
+which has never been tried on a real Mac.
 
 ## For employees
 

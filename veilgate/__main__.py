@@ -71,6 +71,8 @@ def serve(loaded) -> None:
         host=loaded["host"],
         port=loaded["port"],
         log_config=None,  # keep the handlers above, file included
+        # Without a limit, one connection reset on Windows can keep a stopped server alive.
+        timeout_graceful_shutdown=5,
     )
 
 
