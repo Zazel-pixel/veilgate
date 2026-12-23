@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "veilgate": {
+      "command": "veilgate",
+      "args": ["mcp"],
+      "env": { "VEILGATE_ROOTS": "${HOME}/Cowork" }
+    }
+  }
+}

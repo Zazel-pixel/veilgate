@@ -1,0 +1,36 @@
+# Proxy in front of api.anthropic.com:
+#   docker compose up -d
+# Free local demo with an Ollama container:
+#   VEILGATE_UPSTREAM=http://ollama:11434 VEILGATE_DEMO=1 VEILGATE_DEMO_MODEL=qwen3:8b \
+#     docker compose --profile local up -d
+#   docker compose exec ollama ollama pull qwen3:8b
+services:
+  veilgate:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8787"   # loopback only: the proxy has no authentication of its own
+    environment:
+      VEILGATE_UPSTREAM: ${VEILGATE_UPSTREAM:-https://api.anthropic.com}
+      VEILGATE_DEMO: ${VEILGATE_DEMO:-0}
+      VEILGATE_DEMO_MODEL: ${VEILGATE_DEMO_MODEL:-claude-haiku-5-5}
+      VEILGATE_SENTENCE_START: ${VEILGATE_SENTENCE_START:-names}
+      VEILGATE_ON_BINARY: ${VEILGATE_ON_BINARY:-block}
+      # The session API (clipboard, Claude Code add-on) runs on the employee's computer,
+      # not in a shared container: off here, so nothing needs a writable home folder.
+      VEILGATE_SESSIONS: "0"
+      # Only read by the demo page; API clients send their own key.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  ollama:
+    profiles: [local]
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  ollama:

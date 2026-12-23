@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>veilgate: what the model actually sees</title>
+<style>
+  :root {
+    --ink: #1b1d22; --muted: #6b7080; --line: #e3e1da; --paper: #f7f5ef; --card: #fffdf8;
+    --veil: #3b4cca; --veil-soft: #e7e9fb; --real: #1f7a4d; --real-soft: #e3f3ea; --warn: #a3471b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #ecebe6; --muted: #9a9daa; --line: #33353d; --paper: #15161a; --card: #1c1d22;
+      --veil: #9aa6ff; --veil-soft: #262b4d; --real: #6fd3a0; --real-soft: #1d3a2c; --warn: #f0a37c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
+  h1 { font: 600 22px/1.2 ui-serif, Georgia, serif; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h1 span { color: var(--veil); }
+  header p { margin: 0; color: var(--muted); max-width: 70ch; }
+  main { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    padding: 20px 32px 32px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    display: flex; flex-direction: column; min-height: 420px; }
+  section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; }
+  section h2 b { font-weight: 600; color: var(--ink); text-transform: none; letter-spacing: 0; }
+  textarea, .out { flex: 1; margin: 0; padding: 14px 16px; border: 0; background: transparent;
+    color: inherit; font: 14px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    white-space: pre-wrap; word-break: break-word; resize: none; outline: none; }
+  .out:empty::before { content: attr(data-empty); color: var(--muted); font-family: inherit; }
+  .tok { background: var(--veil-soft); color: var(--veil); border-radius: 4px; padding: 0 3px; }
+  .real { background: var(--real-soft); color: var(--real); border-radius: 4px; padding: 0 3px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 16px;
+    border-top: 1px solid var(--line); flex-wrap: wrap; }
+  button { background: var(--ink); color: var(--paper); border: 0; border-radius: 7px;
+    padding: 9px 16px; font: 600 14px/1 inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: progress; }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--veil); outline-offset: 2px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--muted); }
+  .err { color: var(--warn); }
+  footer { max-width: 1280px; margin: 0 auto; padding: 0 32px 32px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>veil<span>gate</span>: what the model actually sees</h1>
+  <p>Type a message with personal data. veilgate replaces it with tokens on this machine,
+     sends only the tokens upstream, and puts the real values back in the answer.</p>
+</header>
+<main>
+  <section>
+    <h2>1 · You type <b>local</b></h2>
+    <textarea id="input" aria-label="Message">Bonjour, peux-tu rédiger un mail de relance pour Marie Lefèvre (marie.lefevre@orange.fr, 06 12 34 56 78) ? Sa facture n'est pas réglée : le virement doit arriver sur l'IBAN FR76 3000 6000 0112 3456 7890 189. Signe au nom de Jean-Pierre Martin.</textarea>
+    <div class="bar">
+      <button id="go">Send through veilgate</button>
+      <span class="chip" id="kbd">Ctrl + Enter</span>
+    </div>
+  </section>
+  <section>
+    <h2>2 · Model receives <b id="model">upstream</b></h2>
+    <div class="out" id="sent" data-empty="The pseudonymized request appears here."></div>
+    <div class="bar chips" id="counts"></div>
+  </section>
+  <section>
+    <h2>3 · You read <b>restored locally</b></h2>
+    <div class="out" id="reply" data-empty="The answer, with real values put back, appears here."></div>
+    <div class="bar chips"><span class="chip">Raw model output used tokens only</span></div>
+  </section>
+</main>
+<footer>Nothing is stored: the token table is rebuilt from each request and discarded with it.</footer>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const TOKEN = /&lt;([A-Z][A-Z_]*?_\d{1,4})&gt;/g;
+  function paintTokens(text) { return esc(text).replace(TOKEN, '<span class="tok">&lt;$1&gt;</span>'); }
+  function paintReal(restored, values) {
+    let html = esc(restored);
+    for (const v of values.sort((a, b) => b.length - a.length)) {
+      const e = esc(v);
+      if (e) html = html.split(e).join('<span class="real">' + e + '</span>');
+    }
+    return html;
+  }
+  async function run() {
+    const btn = $("go");
+    btn.disabled = true; $("sent").textContent = ""; $("reply").textContent = ""; $("counts").textContent = "";
+    try {
+      const r = await fetch("/demo/run", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: $("input").value }) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data?.error?.message || r.statusText);
+      $("model").textContent = data.model || "upstream";
+      $("sent").innerHTML = paintTokens(data.sent);
+      const entries = Object.entries(data.masked);
+      $("counts").innerHTML = entries.length
+        ? entries.map(([k, n]) => `<span class="chip">${esc(k)} × ${n}</span>`).join("")
+        : '<span class="chip">nothing detected</span>';
+      $("reply").innerHTML = paintReal(data.reply, data.values || []);
+    } catch (e) {
+      $("reply").innerHTML = `<span class="err">${esc(String(e.message || e))}</span>`;
+    } finally { btn.disabled = false; }
+  }
+  $("go").addEventListener("click", run);
+  $("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run(); });
+</script>
+</body>
+</html>

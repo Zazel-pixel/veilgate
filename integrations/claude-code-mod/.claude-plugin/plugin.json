@@ -1,0 +1,9 @@
+{
+  "name": "veilgate",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "Private mode for Claude Code: the model sees <PERSON_1> instead of personal data; tools and your screen get the real values.",
+  "author": {
+    "name": "Zazel"
+  }
+}

@@ -1,0 +1,66 @@
+[project]
+name = "veilgate"
+version = "0.1.0"
+description = "Masks personal data on the employee's computer before it reaches Claude, and puts the real values back in answers and files. Tuned for French."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "presidio-analyzer>=2.2.355",
+    "spacy>=3.8,<4",
+    "phonenumbers>=8.13",
+    "openpyxl>=3.1",
+    "keyring>=25",
+    "cryptography>=43",
+    # spaCy needs the Visual C++ runtime, which a clean Windows does not have.
+    "msvc-runtime>=14.40; sys_platform == 'win32' and python_version >= '3.12'",
+]
+
+[project.optional-dependencies]
+eval = ["faker>=30"]
+mcp = [
+    "mcp>=2.3,<3",
+]
+
+[dependency-groups]
+build = [
+    "pyinstaller>=6.11",
+]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "respx>=0.21", "ruff>=0.6", "faker>=30", "psutil>=6"]
+
+# spaCy French pipelines are not on PyPI; pinned wheels from the official releases.
+models = [
+    "fr_core_news_sm @ https://github.com/explosion/spacy-models/releases/download/fr_core_news_sm-3.8.0/fr_core_news_sm-3.8.0-py3-none-any.whl",
+    "fr_core_news_md @ https://github.com/explosion/spacy-models/releases/download/fr_core_news_md-3.8.0/fr_core_news_md-3.8.0-py3-none-any.whl",
+]
+
+[tool.uv]
+default-groups = ["dev", "models"]
+
+[project.scripts]
+veilgate = "veilgate.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["veilgate/data"]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"eval/*" = ["E501"]
+"tests/*" = ["E501"]
+"tools/make_diagram.py" = ["E501"]  # SVG markup reads better unwrapped
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

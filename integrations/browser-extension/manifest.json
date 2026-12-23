@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "veilgate for claude.ai (prototype)",
+  "version": "0.1.0",
+  "description": "Masks personal data in what you send on claude.ai and shows real values in the answers, using a local veilgate server.",
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://claude.ai/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "host_permissions": ["http://127.0.0.1:8787/*"],
+  "permissions": ["storage"]
+}

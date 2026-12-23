@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+eval/out/
+*.log
+build/
+eval/public/
+eval/sealed/*.jsonl

@@ -1,0 +1,451 @@
+# Every figure veilgate publishes, with where it comes from.
+#
+# tools/gen_evidence.py --update   after `eval/run.py`: writes the measured claims' figures
+#                                  (those with `source`) to evidence/measurements.json
+# tools/gen_evidence.py            writes docs/EVIDENCE.md
+# tools/gen_evidence.py --check    fails if docs/EVIDENCE.md is out of date, or if a figure
+#                                  tagged <!-- claim:id --> in a document differs from here
+#
+# kind:        first-look (measured once, before any fix; frozen), measurement (re-run on
+#              each release), live-test (done once by hand), automated-test (run in CI)
+# produced_by: who wrote the data or ran the test. Until the public corpus and the sealed
+#              set are measured, every piece of evidence comes from the author.
+# figure:      a percentage, unless `unit` says otherwise.
+
+claims:
+  - id: first-look-h1
+    sentence: Holdout 1, first measurement (round 1), before any fix it drove.
+    scope: synthetic French documents, holdout 1, standard detection of round 1
+    kind: first-look
+    produced_by: the author's generator (eval/generate.py)
+    n: 504
+    figure: 12.5
+    reproduce: git checkout of round 1, then uv run python eval/run.py (see eval/HISTORY.md)
+    last_run: 2026-11-30
+    version: 0.1.0
+
+  - id: first-look-h2
+    sentence: Holdout 2, first measurement (round 2), before any fix it drove.
+    scope: synthetic French documents, holdout 2, standard detection of round 2
+    kind: first-look
+    produced_by: the author's generator (eval/generate.py)
+    n: 531
+    figure: 4.0
+    reproduce: git checkout b78aa07 and the round-2 code (see eval/HISTORY.md)
+    last_run: 2026-11-30
+    version: 0.1.0
+
+  - id: leak-standard-h2
+    sentence: Share of personal values that reached the model whole, standard level, holdout 2.
+    scope: synthetic French documents, holdout 2 (looked at after its first measurement)
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-2, row: standard, metric: leak}
+    reproduce: uv run python eval/run.py
+
+  - id: leak-standard-h1
+    sentence: Share of personal values that reached the model whole, standard level, holdout 1.
+    scope: synthetic French documents, holdout 1 (a development set since round 2)
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-1, row: standard, metric: leak}
+    reproduce: uv run python eval/run.py
+
+  - id: partial-standard-h2
+    sentence: Share of names only partly masked, standard level, holdout 2.
+    scope: synthetic French documents, holdout 2
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-2, row: standard, metric: partial}
+    reproduce: uv run python eval/run.py
+
+  - id: partial-standard-h1
+    sentence: Share of names only partly masked, standard level, holdout 1.
+    scope: synthetic French documents, holdout 1
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-1, row: standard, metric: partial}
+    reproduce: uv run python eval/run.py
+
+  - id: leak-list-h2
+    sentence: Values leaked whole, standard+list level with half the names listed, holdout 2.
+    scope: synthetic French documents, holdout 2, a client list holding 50 % of the names
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-2, row: standard+list, metric: leak}
+    reproduce: uv run python eval/run.py
+
+  - id: leak-list-h1
+    sentence: Values leaked whole, standard+list level with half the names listed, holdout 1.
+    scope: synthetic French documents, holdout 1, a client list holding 50 % of the names
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-1, row: standard+list, metric: leak}
+    reproduce: uv run python eval/run.py
+
+  - id: leak-thorough-h2
+    sentence: Values leaked whole, thorough level (local model), holdout 2.
+    scope: synthetic French documents, holdout 2, already looked at before the local model was added
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-2, row: thorough, metric: leak}
+    reproduce: uv run python eval/run.py --llm
+
+  - id: leak-thorough-h1
+    sentence: Values leaked whole, thorough level (local model), holdout 1.
+    scope: synthetic French documents, holdout 1, already looked at before the local model was added
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-1, row: thorough, metric: leak}
+    reproduce: uv run python eval/run.py --llm
+
+  - id: partial-list-h2
+    sentence: Share of names only partly masked, standard+list level, holdout 2.
+    scope: synthetic French documents, holdout 2
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-2, row: standard+list, metric: partial}
+    reproduce: uv run python eval/run.py
+
+  - id: partial-list-h1
+    sentence: Share of names only partly masked, standard+list level, holdout 1.
+    scope: synthetic French documents, holdout 1
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-1, row: standard+list, metric: partial}
+    reproduce: uv run python eval/run.py
+
+  - id: partial-thorough-h2
+    sentence: Share of names only partly masked, thorough level, holdout 2.
+    scope: synthetic French documents, holdout 2
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-2, row: thorough, metric: partial}
+    reproduce: uv run python eval/run.py --llm
+
+  - id: partial-thorough-h1
+    sentence: Share of names only partly masked, thorough level, holdout 1.
+    scope: synthetic French documents, holdout 1
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-1, row: thorough, metric: partial}
+    reproduce: uv run python eval/run.py --llm
+
+  - id: leak-presidio-h2
+    sentence: Values leaked whole with Presidio's own recognizers alone, holdout 2 (baseline).
+    scope: synthetic French documents, holdout 2
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-2, row: presidio-alone, metric: leak}
+    reproduce: uv run python eval/run.py
+
+  - id: leak-presidio-h1
+    sentence: Values leaked whole with Presidio's own recognizers alone, holdout 1 (baseline).
+    scope: synthetic French documents, holdout 1
+    kind: measurement
+    produced_by: the author's generator (eval/generate.py)
+    source: {set: holdout-1, row: presidio-alone, metric: leak}
+    reproduce: uv run python eval/run.py
+
+  - id: first-look-sealed
+    sentence: Sealed set 1, its only blind measurement, standard level. Measured with the code of commit b618e17, which committed its hash.
+    scope: 300 French office documents (250 with personal data, 768 values), written by an agent from a brief
+    kind: first-look
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    n: 768
+    figure: 4.7
+    interval: [3.4, 6.4]
+    reproduce: uv run python eval/import_blind.py <set-1.jsonl> --hash eval/sealed/set-1.sha256 (refused after the first time)
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: first-look-docs-sealed
+    sentence: Share of documents with personal data in which at least one value leaked whole, sealed set 1, blind first look, standard level.
+    scope: sealed set 1, 250 documents with personal data, code of commit b618e17
+    kind: first-look
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    n: 250
+    figure: 12.0
+    interval: [8.5, 16.6]
+    reproduce: refused after the first time (eval/sealed/set-1.first-look)
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: docs-standard-sealed
+    sentence: Share of documents with personal data in which at least one value leaked whole, standard level, sealed set.
+    scope: sealed set 1, 250 documents with personal data
+    kind: measurement
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    source: {set: sealed-1, row: standard, metric: docs}
+    reproduce: uv run python eval/run.py --only sealed-1 --llm
+
+  - id: first-look-public
+    sentence: Public corpus, first measurement, standard level, before any fix it may drive.
+    scope: 2,000 French rows sampled from a public synthetic corpus (2,488 values); short sentences, many Swiss and Canadian rows, foreign phone and street formats
+    kind: first-look
+    produced_by: ai4privacy (open-pii-masking-500k, CC BY 4.0)
+    n: 2488
+    figure: 44.0
+    interval: [42.0, 45.9]
+    reproduce: uv run python -I eval/import_public.py && uv run python eval/run.py
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: first-look-sealed2
+    sentence: Sealed set 2, its only blind measurement, standard level, code of round 3 (commit e38fed7).
+    scope: 300 French office documents (250 with personal data, 794 values), written by a second agent after round 3
+    kind: first-look
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    n: 794
+    figure: 7.3
+    interval: [5.7, 9.3]
+    reproduce: refused after the first time (eval/sealed/set-2.first-look)
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: first-look-docs-sealed2
+    sentence: Share of documents with personal data in which at least one value leaked whole, sealed set 2, blind, standard level.
+    scope: sealed set 2, 250 documents with personal data
+    kind: first-look
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    n: 250
+    figure: 14.0
+    interval: [10.2, 18.8]
+    reproduce: refused after the first time (eval/sealed/set-2.first-look)
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: first-look-docs-public
+    sentence: Share of public-corpus rows in which at least one value leaked whole, first measurement, standard level, before round 3.
+    scope: 2,000 French rows of the public corpus
+    kind: first-look
+    produced_by: ai4privacy (open-pii-masking-500k, CC BY 4.0)
+    n: 2000
+    figure: 45.4
+    interval: [43.2, 47.6]
+    reproduce: uv run python -I eval/import_public.py && uv run python eval/run.py (code 645a794)
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: leak-list-sealed2
+    sentence: Values leaked whole, standard+list level, half the names listed, sealed set 2.
+    scope: sealed set 2, 794 values
+    kind: measurement
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    source: {set: sealed-2, row: standard+list, metric: leak}
+    reproduce: uv run python eval/run.py --only sealed-2
+
+  - id: leak-thorough-sealed2
+    sentence: Values leaked whole, thorough level (local model qwen3:8b), sealed set 2.
+    scope: sealed set 2, 794 values; the local model was not tuned after this set was written
+    kind: measurement
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    source: {set: sealed-2, row: thorough, metric: leak}
+    reproduce: uv run python eval/run.py --only sealed-2 --llm
+
+  - id: leak-presidio-sealed2
+    sentence: Values leaked whole, Presidio's own recognizers alone (baseline), sealed set 2.
+    scope: sealed set 2, 794 values
+    kind: measurement
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    source: {set: sealed-2, row: presidio-alone, metric: leak}
+    reproduce: uv run python eval/run.py --only sealed-2
+
+  - id: leak-standard-public
+    sentence: Values leaked whole, standard level, public corpus.
+    scope: 2,000 French rows sampled from a public synthetic corpus; types veilgate does not claim left out
+    kind: measurement
+    produced_by: ai4privacy (open-pii-masking-500k, CC BY 4.0)
+    source: {set: public, row: standard, metric: leak}
+    reproduce: uv run python -I eval/import_public.py && uv run python eval/run.py
+
+  - id: leak-standard-sealed
+    sentence: Values leaked whole, standard level, sealed set.
+    scope: sealed set 1, about 300 French documents, hash committed before measurement
+    kind: measurement
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    source: {set: sealed-1, row: standard, metric: leak}
+    reproduce: uv run python eval/import_blind.py <set-1.jsonl> --hash eval/sealed/set-1.sha256 && uv run python eval/run.py --only sealed-1 --llm
+
+  - id: leak-list-public
+    sentence: Values leaked whole, standard+list level, half the names listed, public corpus.
+    scope: 2,000 French rows sampled from a public synthetic corpus; types veilgate does not claim left out
+    kind: measurement
+    produced_by: ai4privacy (open-pii-masking-500k, CC BY 4.0)
+    source: {set: public, row: standard+list, metric: leak}
+    reproduce: uv run python -I eval/import_public.py && uv run python eval/run.py
+
+  - id: leak-list-sealed
+    sentence: Values leaked whole, standard+list level, half the names listed, sealed set.
+    scope: sealed set 1, about 300 French documents, hash committed before measurement
+    kind: measurement
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    source: {set: sealed-1, row: standard+list, metric: leak}
+    reproduce: uv run python eval/import_blind.py <set-1.jsonl> --hash eval/sealed/set-1.sha256 && uv run python eval/run.py --only sealed-1 --llm
+
+  - id: leak-thorough-public
+    sentence: Values leaked whole, thorough level (local model), public corpus.
+    scope: 2,000 French rows sampled from a public synthetic corpus; types veilgate does not claim left out
+    kind: measurement
+    produced_by: ai4privacy (open-pii-masking-500k, CC BY 4.0)
+    source: {set: public, row: thorough, metric: leak}
+    reproduce: uv run python -I eval/import_public.py && uv run python eval/run.py --llm
+
+  - id: leak-thorough-sealed
+    sentence: Values leaked whole, thorough level (local model), sealed set.
+    scope: sealed set 1, about 300 French documents, hash committed before measurement
+    kind: measurement
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    source: {set: sealed-1, row: thorough, metric: leak}
+    reproduce: uv run python eval/import_blind.py <set-1.jsonl> --hash eval/sealed/set-1.sha256 && uv run python eval/run.py --only sealed-1 --llm
+
+  - id: leak-presidio-public
+    sentence: Values leaked whole, Presidio's own recognizers alone (baseline), public corpus.
+    scope: 2,000 French rows sampled from a public synthetic corpus; types veilgate does not claim left out
+    kind: measurement
+    produced_by: ai4privacy (open-pii-masking-500k, CC BY 4.0)
+    source: {set: public, row: presidio-alone, metric: leak}
+    reproduce: uv run python -I eval/import_public.py && uv run python eval/run.py
+
+  - id: leak-presidio-sealed
+    sentence: Values leaked whole, Presidio's own recognizers alone (baseline), sealed set.
+    scope: sealed set 1, about 300 French documents, hash committed before measurement
+    kind: measurement
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    source: {set: sealed-1, row: presidio-alone, metric: leak}
+    reproduce: uv run python eval/import_blind.py <set-1.jsonl> --hash eval/sealed/set-1.sha256 && uv run python eval/run.py --only sealed-1 --llm
+
+  - id: partial-standard-public
+    sentence: Share of names only partly masked, standard level, public corpus.
+    scope: 2,000 French rows sampled from a public synthetic corpus; types veilgate does not claim left out
+    kind: measurement
+    produced_by: ai4privacy (open-pii-masking-500k, CC BY 4.0)
+    source: {set: public, row: standard, metric: partial}
+    reproduce: uv run python -I eval/import_public.py && uv run python eval/run.py
+
+  - id: partial-standard-sealed
+    sentence: Share of names only partly masked, standard level, sealed set.
+    scope: sealed set 1, about 300 French documents, hash committed before measurement
+    kind: measurement
+    produced_by: an agent that never saw the code (Claude Sonnet, from eval/sealed/BRIEF.md)
+    source: {set: sealed-1, row: standard, metric: partial}
+    reproduce: uv run python eval/import_blind.py <set-1.jsonl> --hash eval/sealed/set-1.sha256 && uv run python eval/run.py --only sealed-1 --llm
+
+  - id: live-claude-code
+    sentence: In Claude Code with the add-on, the model answered with a label for a typed name, and the file it wrote held the real name and phone number.
+    scope: one session on Linux, Claude Code with the add-on
+    kind: live-test
+    produced_by: the author
+    n: 1
+    reproduce: docs/INTEGRATIONS.md, Claude Code mod
+    last_run: 2026-11-30
+    version: 0.1.0
+
+  - id: live-cowork
+    sentence: In Claude Cowork, on a folder of fake contracts, Claude saw only labels and the file it wrote held the real name.
+    scope: one session on Linux, Claude Cowork with the MCP file tools
+    kind: live-test
+    produced_by: the author
+    n: 1
+    reproduce: docs/COWORK.md, Checking it works
+    last_run: 2026-11-30
+    version: 0.1.0
+
+  - id: live-anthropic-api
+    sentence: Through the proxy, plain and streamed answers and tool calls from the Anthropic API were restored.
+    scope: 4 calls to claude-haiku-5-5
+    kind: live-test
+    produced_by: the author
+    n: 4
+    reproduce: docs/DEVELOPERS.md
+    last_run: 2026-11-30
+    version: 0.1.0
+
+  - id: conformance-kit
+    sentence: Each API format (Anthropic, OpenAI-format, Gemini) passes the conformance kit against a fake provider.
+    scope: tests/test_conformance.py, 11 checks per format
+    kind: automated-test
+    produced_by: the author
+    n: 33
+    figure: 100
+    unit: "% of checks passed"
+    reproduce: uv run pytest tests/test_conformance.py
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: attack-suite
+    sentence: No exfiltration attempt got a real value out through a tool call, on any API format, plain or streamed, with every tool allowed real values.
+    scope: tests/test_attacks.py, 10 routes x 3 formats x plain/streamed; one documented expected failure (a script written then run)
+    kind: automated-test
+    produced_by: the author
+    n: 60
+    figure: 0
+    unit: "attempts that got a value out"
+    reproduce: uv run pytest tests/test_attacks.py
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: bench-ready
+    sentence: The packaged program answers its first healthy /healthz this many seconds after it starts.
+    scope: packaged Linux build, standard level, one desktop (12 cores, Linux)
+    kind: measurement
+    produced_by: the author
+    n: 1
+    figure: 3.2
+    unit: s
+    reproduce: uv run python eval/bench.py
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: bench-memory
+    sentence: Memory of the packaged program at peak while masking (the local model's own process not included).
+    scope: packaged Linux build, standard level, same desktop
+    kind: measurement
+    produced_by: the author
+    n: 1
+    figure: 527
+    unit: MB
+    reproduce: uv run python eval/bench.py
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: bench-delay-2000
+    sentence: Median delay to mask a 2,000-character text (about a page), standard level.
+    scope: packaged Linux build, 20 different texts, same desktop
+    kind: measurement
+    produced_by: the author
+    n: 20
+    figure: 49
+    unit: ms
+    reproduce: uv run python eval/bench.py
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: bench-delay-2000-thorough
+    sentence: Median delay to mask a 2,000-character text, thorough level (local model qwen3:8b on a 16 GB desktop GPU).
+    scope: packaged Linux build, 10 different texts, same desktop
+    kind: measurement
+    produced_by: the author
+    n: 10
+    figure: 703
+    unit: ms
+    reproduce: uv run python eval/bench.py --level thorough --runs 10
+    last_run: 2026-12-01
+    version: 0.1.0
+
+  - id: windows-installer-ci
+    sentence: On a clean Windows runner, the installer installs silently as the user, starts the server (healthy /healthz), installs and declares the Claude Code add-on and the start-at-login entry, then upgrades and uninstalls with a `veilgate-server.exe mcp` process running, as the Claude apps keep one, leaving no program folder, add-on, entry, token or running process.
+    scope: GitHub windows-latest runner, administrator account, no SmartScreen (release workflow run 46876530863)
+    kind: automated-test
+    produced_by: the author
+    n: 1
+    figure: 100
+    unit: "% of checks passed"
+    reproduce: gh workflow run release.yml -f platforms=windows
+    last_run: 2026-12-02
+    version: 0.1.0
+
+pending:
+  - id: real-windows
+    sentence: Install, use, upgrade and uninstall on a real Windows computer as a standard user, with the bench run there (docs/WINDOWS-TEST.md).
+    status: first run on 1 December 2026 failed (write refused, Cowork read in clear without the administrator settings, upgrade and uninstall blocked by the Claude apps' processes); fixes made, second run waiting

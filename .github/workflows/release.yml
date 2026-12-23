@@ -1,0 +1,139 @@
+name: release
+
+# Builds the installers. Manual or on a version tag only: macOS minutes count ten times
+# against the free quota of a private repository.
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Which installers to build"
+        type: choice
+        options: [windows, all]
+        default: windows
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # A manual run builds Windows only unless asked: macOS minutes cost ten times more.
+        include: ${{ fromJSON(inputs.platforms == 'windows' && '[{"os":"windows-latest","name":"windows"}]' || '[{"os":"windows-latest","name":"windows"},{"os":"macos-latest","name":"macos-arm64"},{"os":"ubuntu-latest","name":"linux-x86_64"}]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      VEILGATE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '0.1.0-dev' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --all-extras --group build
+
+      - name: Build the executable
+        working-directory: packaging
+        run: uv run pyinstaller veilgate.spec --noconfirm --distpath ../dist/frozen --workpath ../build
+
+      - name: Smoke test (server, masking, setup dry run)
+        run: uv run python packaging/smoke_test.py dist/frozen/veilgate
+
+      - name: Windows installer
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\windows\veilgate.iss
+          Compress-Archive -Path dist\frozen\veilgate -DestinationPath "dist\veilgate-$env:VEILGATE_VERSION-windows.zip"
+
+      - name: Install, run and uninstall the Windows installer as this user
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist\veilgate-setup-*.exe | Select-Object -First 1).FullName
+          # -Wait would also wait for the server the installer starts, which never exits.
+          (Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/TASKS=autostart' -PassThru).WaitForExit()
+          $app = "$env:LOCALAPPDATA\Programs\veilgate"
+          if (-not (Test-Path "$app\veilgate.exe")) { throw "not installed in $app" }
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if (-not (Get-ItemProperty $run).veilgate) { throw "no start-at-login entry" }
+          if (-not (Test-Path "$env:APPDATA\veilgate\claude-code-mod\hooks\register.ts")) { throw "Claude Code add-on not installed" }
+          $settings = Get-Content "$env:USERPROFILE\.claude\settings.json" -Raw | ConvertFrom-Json
+          if (-not $settings.env.CLAUDE_CODE_PLUGIN_DIRS) { throw "add-on not declared to Claude Code" }
+          $healthy = $false
+          for ($i = 0; $i -lt 180 -and -not $healthy; $i++) {
+            try { $healthy = (Invoke-WebRequest http://127.0.0.1:8787/healthz -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { Start-Sleep 1 }
+          }
+          if (-not $healthy) { throw "the installed server never answered /healthz" }
+          Write-Host "installed, started, healthy"
+          # The Claude apps keep `veilgate-server.exe mcp` running, its stdin open: an upgrade
+          # and an uninstall must stop it themselves, never ask the user to.
+          function Start-Mcp {
+            $psi = [Diagnostics.ProcessStartInfo]::new("$app\veilgate-server.exe", "mcp --root `"$env:TEMP`"")
+            $psi.RedirectStandardInput = $true
+            $psi.UseShellExecute = $false
+            $p = [Diagnostics.Process]::Start($psi)
+            Start-Sleep 30  # longer than its start-up, so a crash would show here
+            if ($p.HasExited) { throw "the mcp process exited on its own" }
+            $p
+          }
+          $mcp = Start-Mcp
+          if ($mcp.HasExited) { throw "the mcp process exited before the upgrade" }
+          $upgrade = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/TASKS=autostart' -PassThru
+          $null = $upgrade.Handle  # keeps the exit code readable after exit
+          $upgrade.WaitForExit()
+          if ($upgrade.ExitCode -ne 0) { throw "upgrade failed with exit code $($upgrade.ExitCode)" }
+          if (-not $mcp.HasExited) { throw "the upgrade left the mcp process running" }
+          $healthy = $false
+          for ($i = 0; $i -lt 180 -and -not $healthy; $i++) {
+            try { $healthy = (Invoke-WebRequest http://127.0.0.1:8787/healthz -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { Start-Sleep 1 }
+          }
+          if (-not $healthy) { throw "the server did not come back after the upgrade" }
+          Write-Host "upgraded over a running mcp process, healthy"
+          $mcp = Start-Mcp
+          if ($mcp.HasExited) { throw "the mcp process exited before the uninstall" }
+          $uninstall = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -PassThru
+          $uninstall.WaitForExit()
+          for ($i = 0; $i -lt 60 -and (Test-Path $app); $i++) { Start-Sleep 1 }
+          if (Test-Path $app) { throw "left behind: $((Get-ChildItem $app -Recurse -File).FullName -join ', ')" }
+          if (Test-Path "$env:APPDATA\veilgate\token") { throw "token left behind" }
+          if (-not $mcp.HasExited) { throw "the uninstall left the mcp process running" }
+          if ((Get-ItemProperty $run -ErrorAction SilentlyContinue).veilgate) { throw "start-at-login entry left behind" }
+          if (Test-Path "$env:APPDATA\veilgate\claude-code-mod") { throw "add-on left behind" }
+          $alive = $true
+          try { Invoke-WebRequest http://127.0.0.1:8787/healthz -UseBasicParsing -TimeoutSec 3 | Out-Null } catch { $alive = $false }
+          if ($alive) { throw "server still running after uninstall" }
+          Write-Host "uninstalled cleanly"
+
+      - name: macOS and Linux archive
+        if: matrix.name != 'windows'
+        run: |
+          mkdir -p "pkg/veilgate-${VEILGATE_VERSION}-${{ matrix.name }}"
+          cp -R dist/frozen/veilgate "pkg/veilgate-${VEILGATE_VERSION}-${{ matrix.name }}/"
+          cp packaging/unix/install.sh "pkg/veilgate-${VEILGATE_VERSION}-${{ matrix.name }}/"
+          if [ "${{ matrix.name }}" != "linux-x86_64" ]; then
+            cp packaging/unix/install.command "pkg/veilgate-${VEILGATE_VERSION}-${{ matrix.name }}/"
+          fi
+          tar -C pkg -czf "dist/veilgate-${VEILGATE_VERSION}-${{ matrix.name }}.tar.gz" "veilgate-${VEILGATE_VERSION}-${{ matrix.name }}"
+
+      - name: Checksums
+        shell: bash
+        run: |
+          shopt -s nullglob
+          cd dist
+          sha256sum *.exe *.zip *.tar.gz > "SHA256SUMS-${{ matrix.name }}.txt"
+          cat "SHA256SUMS-${{ matrix.name }}.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: veilgate-${{ matrix.name }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS-*.txt
+          if-no-files-found: error
+          retention-days: 14

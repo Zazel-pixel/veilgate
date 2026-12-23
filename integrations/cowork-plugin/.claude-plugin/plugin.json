@@ -1,0 +1,9 @@
+{
+  "name": "veilgate-cowork",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "Keeps personal data out of Claude Cowork: file tools that show labels (PERSON_1) to Claude and write real values to disk.",
+  "author": {
+    "name": "Zazel"
+  }
+}
